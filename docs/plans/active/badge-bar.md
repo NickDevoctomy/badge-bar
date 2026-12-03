@@ -7,7 +7,7 @@
 > - A tabbed Settings dialog sets the bar's edge and whether it hides while the taskbar is shown.
 > - An About dialog has been added.
 > - The Settings dialog has a "Start with Windows" option, and `scripts/bump-version.ps1` sets the version.
-> - A WiX installer (`installer/`, built by `scripts/build-installer.ps1`) has been added. **Open:** its first build failed for a reason not yet found, and it has not been installed.
+> - A WiX installer (`installer/`, built by `scripts/build-installer.ps1`) has been added. The maintainer has installed it successfully. **Open:** updating an installed copy to a newer version is untested.
 
 A small, Mac-dock-style floating bar for Windows that shows **only the apps with taskbar notification badges** while the real (auto-hidden) taskbar is hidden. It disappears when the real taskbar slides in and reappears when it slides away. Icons animate gently so nothing sits static on an OLED panel.
 

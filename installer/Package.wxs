@@ -1,4 +1,5 @@
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
 
   <!-- perUserOrMachine installs for the current user by default, without elevation. ProgramFiles64Folder is then
        %LocalAppData%\Programs. -->
@@ -8,32 +9,58 @@
            UpgradeCode="297D9BE0-03B5-4A3C-9E92-EAE1BB4E6363"
            Scope="perUserOrMachine">
 
-    <!-- Windows Installer ignores the fourth part of the version, so builds that differ only there must replace each
-         other too. REINSTALLMODE "a" copies the exe even when the one it replaces has a higher revision. -->
-    <MajorUpgrade AllowSameVersionUpgrades="yes"
-                  DowngradeErrorMessage="A newer version of Badge Bar is already installed." />
-    <Property Id="REINSTALLMODE" Value="amus" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Badge Bar is already installed." />
+
+    <!-- Windows Installer ignores the fourth part of the version, so it would install a build that differs only there
+         alongside the existing one. Stop instead. -->
+    <Upgrade Id="297D9BE0-03B5-4A3C-9E92-EAE1BB4E6363">
+      <UpgradeVersion Minimum="$(ProductVersion)"
+                      IncludeMinimum="yes"
+                      Maximum="$(ProductVersion)"
+                      IncludeMaximum="yes"
+                      OnlyDetect="yes"
+                      Property="SAMEVERSIONFOUND" />
+    </Upgrade>
+    <Launch Condition="NOT SAMEVERSIONFOUND"
+            Message="This version of Badge Bar is already installed. Uninstall it first, or build the installer with a new version." />
 
     <MediaTemplate EmbedCab="yes" />
 
-    <Icon Id="BadgeBarIcon" SourceFile="$(RepoDir)src\BadgeBar\Assets\badge-bar.ico" />
-    <Property Id="ARPPRODUCTICON" Value="BadgeBarIcon" />
-    <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- The shortcut needs the icon's ID to have the same extension as the file it starts. -->
+    <Icon Id="BadgeBarIcon.exe" SourceFile="$(RepoDir)src\BadgeBar\Assets\badge-bar.ico" />
+    <Property Id="ARPPRODUCTICON" Value="BadgeBarIcon.exe" />
+
+    <!-- An update offers the folder the installed copy is in. -->
+    <Property Id="INSTALLFOLDER" Secure="yes">
+      <ComponentSearch Id="InstalledFolder" Guid="60F928BA-E8F6-4816-87A7-98EE3A657822" Type="directory" />
+    </Property>
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="Badge Bar" />
     </StandardDirectory>
 
     <Feature Id="Main" Title="Badge Bar">
-      <Component Directory="INSTALLFOLDER">
+      <Component Id="BadgeBarExe" Directory="INSTALLFOLDER" Guid="60F928BA-E8F6-4816-87A7-98EE3A657822">
         <File Id="BadgeBarExe" Source="$(RepoDir)publish\win-x64\BadgeBar.exe" KeyPath="yes">
-          <Shortcut Name="Badge Bar" Directory="ProgramMenuFolder" Advertise="yes" Icon="BadgeBarIcon" />
+          <Shortcut Name="Badge Bar" Directory="ProgramMenuFolder" Advertise="yes" Icon="BadgeBarIcon.exe" />
         </File>
       </Component>
     </Feature>
 
+    <!-- The standard pages, without the licence page: no licence has been chosen yet. -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="10" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="10" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApp" Order="1" Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Badge Bar appears when an app has a notification badge and the taskbar is hidden. Its icon in the notification area opens Settings." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Start Badge Bar now" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+
     <!-- The app adds its own sign-in entry when it runs, according to the "Start with Windows" setting. -->
-    <CustomAction Id="LaunchApp" FileRef="BadgeBarExe" ExeCommand="" Return="asyncNoWait" />
+    <Property Id="WixShellExecTarget" Value="[#BadgeBarExe]" />
+    <CustomAction Id="LaunchApp" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Return="ignore" />
 
     <!-- Uninstalling removes that entry, but only if it points at the installed copy. -->
     <Property Id="SIGNINENTRY">
@@ -47,7 +74,6 @@
     <CustomAction Id="RemoveSignInEntry" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Return="ignore" />
 
     <InstallExecuteSequence>
-      <Custom Action="LaunchApp" After="InstallFinalize" Condition="NOT Installed AND UILevel &gt; 2" />
       <Custom Action="RemoveSignInEntry"
               After="InstallFinalize"
               Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND SIGNINENTRY ~= INSTALLEDENTRY" />

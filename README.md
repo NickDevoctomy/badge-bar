@@ -56,6 +56,8 @@ Copy `BadgeBar.exe` anywhere and run it. With `LaunchAtLogin` on (the default), 
 
 This publishes the exe and packages it with [WiX](https://docs.firegiant.com/wix/) 5, which NuGet restores. The installer is for the current user, so it needs no administrator rights. Uninstalling keeps your settings and logs.
 
+To update an installed copy, change the version first (see below): the installer won't replace a copy of the same version. If a build fails, the errors are in the failure message and the full output is in `artifacts/logs`.
+
 ### Change the version
 
 ```powershell
