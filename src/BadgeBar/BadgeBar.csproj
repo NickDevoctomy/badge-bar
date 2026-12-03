@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>BadgeBar</RootNamespace>
+    <AssemblyName>BadgeBar</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\badge-bar.ico</ApplicationIcon>
+    <Description>A dock-style bar that shows taskbar notification badges while the taskbar is hidden.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\badge-bar.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="H.NotifyIcon.Wpf" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Serilog.Extensions.Hosting" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BadgeBar.Core\BadgeBar.Core.csproj" />
+    <ProjectReference Include="..\BadgeBar.Interop\BadgeBar.Interop.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BadgeBar.UnitTests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,193 @@
+<Window x:Class="BadgeBar.Views.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:BadgeBar.ViewModels"
+        xmlns:views="clr-namespace:BadgeBar.Views"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:BarViewModel}"
+        x:Name="Self"
+        Title="Badge Bar"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Focusable="False"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="Manual"
+        Left="-32000"
+        Top="-32000"
+        UseLayoutRounding="True">
+
+  <!-- Root: transparent padding for the glow, bubble overhang and slide. Opacity and slide are driven from code. -->
+  <Grid x:Name="Root" Margin="{Binding Source={x:Static vm:BarViewModel.WindowPadding}}" Opacity="0">
+    <Grid.RenderTransform>
+      <TranslateTransform x:Name="RootSlide" />
+    </Grid.RenderTransform>
+
+    <!-- Bar: dimming animates this element's opacity, separately from show/hide on Root. -->
+    <Border x:Name="Bar"
+            CornerRadius="16"
+            Padding="10,8"
+            Background="{Binding BackgroundBrush}"
+            BorderBrush="#22FFFFFF"
+            BorderThickness="1"
+            ContextMenu="{StaticResource BarMenu}">
+      <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="{Binding DataContext.Orientation, ElementName=Self}" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="{x:Type vm:BadgeItemViewModel}">
+            <Grid x:Name="ItemRoot" Margin="5" Opacity="0" ToolTip="{Binding Tooltip}">
+              <Grid.LayoutTransform>
+                <ScaleTransform x:Name="ItemScale" ScaleX="0.6" ScaleY="0.6" />
+              </Grid.LayoutTransform>
+
+              <Button Style="{StaticResource BareButton}" Command="{Binding ActivateCommand}">
+                <Grid Width="{Binding DataContext.IconSize, ElementName=Self}"
+                      Height="{Binding DataContext.IconSize, ElementName=Self}">
+
+                  <!-- Breathing glow behind the icon. -->
+                  <!-- Scaled with a render transform: a negative margin would be clipped to the icon's layout slot. -->
+                  <Ellipse IsHitTestVisible="False"
+                           RenderTransformOrigin="0.5,0.5"
+                           Fill="{Binding DataContext.GlowBrush, ElementName=Self}"
+                           views:BreathingGlow.MinOpacity="{Binding DataContext.GlowMinOpacity, ElementName=Self}"
+                           views:BreathingGlow.MaxOpacity="{Binding DataContext.GlowMaxOpacity, ElementName=Self}"
+                           views:BreathingGlow.Phase="{Binding GlowPhase}"
+                           views:BreathingGlow.Period="{Binding DataContext.BreathingPeriod, ElementName=Self}">
+                    <Ellipse.RenderTransform>
+                      <ScaleTransform ScaleX="1.7" ScaleY="1.7" />
+                    </Ellipse.RenderTransform>
+                  </Ellipse>
+
+                  <Image x:Name="Icon" Source="{Binding Icon}" RenderOptions.BitmapScalingMode="HighQuality" />
+
+                  <!-- Shown instead of the icon when the shell has none. -->
+                  <Border x:Name="MonogramTile" Visibility="Collapsed" CornerRadius="8" Background="#FF2A3040">
+                    <TextBlock Text="{Binding Monogram}"
+                               Foreground="#CCFFFFFF"
+                               FontWeight="SemiBold"
+                               FontSize="{Binding DataContext.MonogramFontSize, ElementName=Self}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                  </Border>
+
+                  <!-- Count bubble, or a dot when the badge has no number. -->
+                  <Border x:Name="Bubble"
+                          HorizontalAlignment="Right"
+                          VerticalAlignment="Top"
+                          Margin="0,-7,-7,0"
+                          MinWidth="18"
+                          Height="18"
+                          Padding="5,0"
+                          CornerRadius="9"
+                          Background="{Binding DataContext.BadgeBrush, ElementName=Self}"
+                          BorderBrush="#FF101014"
+                          BorderThickness="1.5"
+                          RenderTransformOrigin="0.5,0.5"
+                          IsHitTestVisible="False">
+                    <Border.RenderTransform>
+                      <ScaleTransform x:Name="BubbleScale" />
+                    </Border.RenderTransform>
+                    <TextBlock x:Name="CountText"
+                               Text="{Binding CountText}"
+                               Foreground="#E6FFFFFF"
+                               FontSize="10.5"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                  </Border>
+                </Grid>
+              </Button>
+            </Grid>
+
+            <DataTemplate.Triggers>
+              <!-- Enter: spring up from 60 % and fade in. -->
+              <EventTrigger RoutedEvent="FrameworkElement.Loaded" SourceName="ItemRoot">
+                <BeginStoryboard>
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="ItemRoot" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.25" />
+                    <DoubleAnimation Storyboard.TargetName="ItemScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.45">
+                      <DoubleAnimation.EasingFunction>
+                        <BackEase EasingMode="EaseOut" Amplitude="0.45" />
+                      </DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                    <DoubleAnimation Storyboard.TargetName="ItemScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.45">
+                      <DoubleAnimation.EasingFunction>
+                        <BackEase EasingMode="EaseOut" Amplitude="0.45" />
+                      </DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                  </Storyboard>
+                </BeginStoryboard>
+              </EventTrigger>
+
+              <!-- Exit: shrink and fade (the view model removes the item afterwards); come back if re-badged. -->
+              <DataTrigger Binding="{Binding IsLeaving}" Value="True">
+                <DataTrigger.EnterActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="ItemRoot" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2" />
+                      <DoubleAnimation Storyboard.TargetName="ItemScale" Storyboard.TargetProperty="ScaleX" To="0" Duration="0:0:0.22">
+                        <DoubleAnimation.EasingFunction>
+                          <CubicEase EasingMode="EaseIn" />
+                        </DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                      <DoubleAnimation Storyboard.TargetName="ItemScale" Storyboard.TargetProperty="ScaleY" To="0" Duration="0:0:0.22">
+                        <DoubleAnimation.EasingFunction>
+                          <CubicEase EasingMode="EaseIn" />
+                        </DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </DataTrigger.EnterActions>
+                <DataTrigger.ExitActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="ItemRoot" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2" />
+                      <DoubleAnimation Storyboard.TargetName="ItemScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.3" />
+                      <DoubleAnimation Storyboard.TargetName="ItemScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.3" />
+                    </Storyboard>
+                  </BeginStoryboard>
+                </DataTrigger.ExitActions>
+              </DataTrigger>
+
+              <!-- Pulse the bubble when the count goes up. -->
+              <DataTrigger Binding="{Binding IsPulsing}" Value="True">
+                <DataTrigger.EnterActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="BubbleScale" Storyboard.TargetProperty="ScaleX" From="1" To="1.35" Duration="0:0:0.18" AutoReverse="True" RepeatBehavior="2x" FillBehavior="Stop" />
+                      <DoubleAnimation Storyboard.TargetName="BubbleScale" Storyboard.TargetProperty="ScaleY" From="1" To="1.35" Duration="0:0:0.18" AutoReverse="True" RepeatBehavior="2x" FillBehavior="Stop" />
+                    </Storyboard>
+                  </BeginStoryboard>
+                </DataTrigger.EnterActions>
+              </DataTrigger>
+
+              <DataTrigger Binding="{Binding HasCount}" Value="False">
+                <Setter TargetName="Bubble" Property="MinWidth" Value="11" />
+                <Setter TargetName="Bubble" Property="Height" Value="11" />
+                <Setter TargetName="Bubble" Property="Padding" Value="0" />
+                <Setter TargetName="Bubble" Property="Margin" Value="0,-3,-3,0" />
+                <Setter TargetName="CountText" Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+
+              <DataTrigger Binding="{Binding HasIcon}" Value="False">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="MonogramTile" Property="Visibility" Value="Visible" />
+              </DataTrigger>
+            </DataTemplate.Triggers>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Border>
+  </Grid>
+</Window>

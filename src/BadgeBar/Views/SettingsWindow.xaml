@@ -1,0 +1,68 @@
+<Window x:Class="BadgeBar.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:BadgeBar.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
+        Title="Badge Bar Settings"
+        Icon="pack://application:,,,/Assets/badge-bar.ico"
+        Width="440"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen">
+  <DockPanel Margin="12">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button Content="OK" IsDefault="True" MinWidth="80" Margin="0,0,8,0" Command="{Binding SaveCommand}" />
+      <Button Content="Cancel" IsCancel="True" MinWidth="80" Command="{Binding CancelCommand}" />
+    </StackPanel>
+
+    <TextBlock DockPanel.Dock="Bottom"
+               Margin="0,8,0,0"
+               TextWrapping="Wrap"
+               Foreground="Firebrick"
+               Text="{Binding ErrorMessage}" />
+
+    <TabControl>
+      <TabItem Header="_Bar">
+        <StackPanel Margin="12">
+          <Label Content="_Show the bar on:" Padding="0,0,0,4" Target="{Binding ElementName=PositionBox}" />
+          <ComboBox x:Name="PositionBox"
+                    ItemsSource="{Binding PositionOptions}"
+                    DisplayMemberPath="Label"
+                    SelectedValuePath="Value"
+                    SelectedValue="{Binding SelectedPosition}" />
+
+          <CheckBox Margin="0,16,0,0"
+                    Content="_Hide the bar while the taskbar is shown"
+                    IsChecked="{Binding HideWhenTaskbarShown}" />
+          <TextBlock Margin="20,4,0,0"
+                     TextWrapping="Wrap"
+                     Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                     Text="When this is off the bar stays up, and moves clear of the taskbar when they share an edge." />
+
+          <CheckBox Margin="0,16,0,0"
+                    Content="Start with _Windows"
+                    IsChecked="{Binding StartWithWindows}" />
+        </StackPanel>
+      </TabItem>
+
+      <TabItem Header="_Advanced">
+        <StackPanel Margin="12">
+          <TextBlock TextWrapping="Wrap"
+                     Text="Colours, animation, dimming, detection patterns and other options are in the settings file. Changes saved there apply straight away." />
+          <TextBlock Margin="0,8,0,0"
+                     TextWrapping="Wrap"
+                     Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
+                     Text="{Binding SettingsFilePath}" />
+          <Button Margin="0,12,0,0"
+                  Padding="12,2"
+                  HorizontalAlignment="Left"
+                  Content="Open settings _file"
+                  Command="{Binding OpenSettingsFileCommand}" />
+        </StackPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

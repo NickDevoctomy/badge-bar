@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BadgeBar.Core/BadgeBar.Core.csproj" />
+    <Project Path="src/BadgeBar.Interop/BadgeBar.Interop.csproj" />
+    <Project Path="src/BadgeBar/BadgeBar.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BadgeBar.Core.UnitTests/BadgeBar.Core.UnitTests.csproj" />
+    <Project Path="tests/BadgeBar.UnitTests/BadgeBar.UnitTests.csproj" />
+  </Folder>
+</Solution>

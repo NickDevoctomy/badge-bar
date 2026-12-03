@@ -1,0 +1,56 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+
+  <!-- perUserOrMachine installs for the current user by default, without elevation. ProgramFiles64Folder is then
+       %LocalAppData%\Programs. -->
+  <Package Name="Badge Bar"
+           Manufacturer="Badge Bar contributors"
+           Version="$(ProductVersion)"
+           UpgradeCode="297D9BE0-03B5-4A3C-9E92-EAE1BB4E6363"
+           Scope="perUserOrMachine">
+
+    <!-- Windows Installer ignores the fourth part of the version, so builds that differ only there must replace each
+         other too. REINSTALLMODE "a" copies the exe even when the one it replaces has a higher revision. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Badge Bar is already installed." />
+    <Property Id="REINSTALLMODE" Value="amus" />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="BadgeBarIcon" SourceFile="$(RepoDir)src\BadgeBar\Assets\badge-bar.ico" />
+    <Property Id="ARPPRODUCTICON" Value="BadgeBarIcon" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Badge Bar" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Badge Bar">
+      <Component Directory="INSTALLFOLDER">
+        <File Id="BadgeBarExe" Source="$(RepoDir)publish\win-x64\BadgeBar.exe" KeyPath="yes">
+          <Shortcut Name="Badge Bar" Directory="ProgramMenuFolder" Advertise="yes" Icon="BadgeBarIcon" />
+        </File>
+      </Component>
+    </Feature>
+
+    <!-- The app adds its own sign-in entry when it runs, according to the "Start with Windows" setting. -->
+    <CustomAction Id="LaunchApp" FileRef="BadgeBarExe" ExeCommand="" Return="asyncNoWait" />
+
+    <!-- Uninstalling removes that entry, but only if it points at the installed copy. -->
+    <Property Id="SIGNINENTRY">
+      <RegistrySearch Id="SignInEntry" Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="BadgeBar" Type="raw" />
+    </Property>
+    <SetProperty Id="INSTALLEDENTRY" Value="&quot;[INSTALLFOLDER]BadgeBar.exe&quot;" After="CostFinalize" Sequence="execute" />
+    <SetProperty Id="WixQuietExecCmdLine"
+                 Value="&quot;[System64Folder]reg.exe&quot; delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v BadgeBar /f"
+                 Before="RemoveSignInEntry"
+                 Sequence="execute" />
+    <CustomAction Id="RemoveSignInEntry" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="LaunchApp" After="InstallFinalize" Condition="NOT Installed AND UILevel &gt; 2" />
+      <Custom Action="RemoveSignInEntry"
+              After="InstallFinalize"
+              Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND SIGNINENTRY ~= INSTALLEDENTRY" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

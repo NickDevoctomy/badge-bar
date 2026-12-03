@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build BadgeBar.slnx -c Release
+
+      - name: Test (fails below 100 % coverage)
+        run: dotnet test BadgeBar.slnx -c Release --no-build
+
+      - name: Publish single-file exe
+        run: dotnet publish src/BadgeBar -p:PublishProfile=win-x64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BadgeBar-win-x64
+          path: publish/win-x64/BadgeBar.exe
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: artifacts/coverage/
